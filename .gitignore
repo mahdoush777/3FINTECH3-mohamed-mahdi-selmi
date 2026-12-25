@@ -1,0 +1,7 @@
+# Vagrant
+.vagrant/
+
+# Mots de passe et jetons : jamais dans Git
+.env
+*.pem
+*.key
