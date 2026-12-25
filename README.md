@@ -115,6 +115,22 @@ ng serve -o
 
 L'application s'ouvre automatiquement sur **http://localhost:4200**
 
+En développement, `ng serve` transmet les appels `/api` au backend (`frontend/src/proxy.conf.json`).
+
+### 3. Ou tout lancer avec Docker
+
+```bash
+cp .env.example .env              # puis choisir les mots de passe dans .env
+(cd backend && mvn package)       # fabrique le .jar
+docker compose up -d --build
+```
+
+| Adresse | Contenu |
+|---|---|
+| `http://localhost:4200` | Angular, servi par Nginx |
+| `http://localhost:4200/api/entreprise/all` | L'API, à travers Nginx |
+| `http://localhost:8082/entreprise/all` | L'API, directement |
+
 ---
 
 ## 🔌 Endpoints REST disponibles
@@ -223,7 +239,7 @@ pipeline {
 | Build backend | Apache Maven |
 | Build frontend | npm / Angular CLI |
 | CI/CD | Jenkins |
-| Conteneurisation | Docker *(à venir)* |
+| Conteneurisation | Docker, Nginx pour Angular |
 
 ---
 

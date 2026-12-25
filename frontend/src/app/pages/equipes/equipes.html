@@ -21,10 +21,10 @@
         </div>
         <div class="form-group">
           <label>Entreprise</label>
-          <select [value]="selectedEntrepriseId() ?? ''" (change)="selectedEntrepriseId.set($any($event.target).value ? +$any($event.target).value : null)">
-            <option value="">-- Sélectionner une entreprise --</option>
+          <select (change)="selectedEntrepriseId.set($any($event.target).value ? +$any($event.target).value : null)">
+            <option value="" [selected]="selectedEntrepriseId() === null">-- Sélectionner une entreprise --</option>
             @for (ent of entreprises(); track ent.id) {
-              <option [value]="ent.id">{{ ent.nom }}</option>
+              <option [value]="ent.id" [selected]="ent.id === selectedEntrepriseId()">{{ ent.nom }}</option>
             }
           </select>
         </div>

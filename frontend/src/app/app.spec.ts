@@ -1,23 +1,22 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([])],
     }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it('should render title', async () => {
+  it('affiche le menu avec les quatre pages', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, frontend');
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('.brand-name')?.textContent).toContain('DevOps');
+    const liens = Array.from(page.querySelectorAll('a.nav-item')).map((a) => a.getAttribute('href'));
+    expect(liens).toEqual(['/entreprises', '/equipes', '/projets', '/projets-detailles']);
   });
 });

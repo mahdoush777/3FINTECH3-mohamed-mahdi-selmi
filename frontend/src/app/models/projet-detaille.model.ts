@@ -4,5 +4,5 @@ export interface ProjetDetaille {
   technologie: string;
   coutProvisoire: number;
   dateDebut: string;
-  projet?: { id: number };
+  projet?: { id: number; sujet?: string };
 }

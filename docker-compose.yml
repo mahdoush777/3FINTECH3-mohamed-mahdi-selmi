@@ -1,4 +1,4 @@
-# Application : Spring Boot + MySQL
+# Application : Angular (Nginx) + Spring Boot + MySQL
 # Avant le premier lancement : cp .env.example .env, puis choisir les mots de passe dans .env
 name: gestion-projets
 
@@ -35,6 +35,18 @@ services:
     ports:
       # Jenkins occupe deja le port 8080 de la VM
       - "8082:8080"
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-gestionprojets-frontend}:${FRONTEND_TAG:-latest}
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+        # Nginx retient l'adresse de Spring : il redemarre quand Compose remplace le conteneur backend
+        restart: true
+    ports:
+      - "4200:80"
 
 volumes:
   mysql-data:
