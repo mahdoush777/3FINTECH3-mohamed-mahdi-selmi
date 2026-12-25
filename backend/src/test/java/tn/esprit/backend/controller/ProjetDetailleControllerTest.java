@@ -84,7 +84,31 @@ class ProjetDetailleControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value("Pipeline"))
                 .andExpect(jsonPath("$.coutProvisoire").value(1500.5))
-                .andExpect(jsonPath("$.dateDebut").value("2026-12-25"));
+                .andExpect(jsonPath("$.dateDebut").value("2026-12-25"))
+                .andExpect(jsonPath("$.projet.id").value(7));
+    }
+
+    @Test
+    void leProjetEstDesigneSeulementParSonId() throws Exception {
+        given(service.updateProjetDetaille(any(ProjetDetaille.class))).willAnswer(appel -> appel.getArgument(0));
+
+        mvc.perform(put("/projet-detaille/update")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":1,\"projet\":{\"id\":7,\"sujet\":\"Pirate\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projet.id").value(7))
+                .andExpect(jsonPath("$.projet.sujet").isEmpty());
+    }
+
+    @Test
+    void unProjetSansIdEstIgnore() throws Exception {
+        given(service.addProjetDetaille(any(ProjetDetaille.class))).willAnswer(appel -> appel.getArgument(0));
+
+        mvc.perform(post("/projet-detaille/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technologie\":\"Docker\",\"projet\":{}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projet").isEmpty());
     }
 
     @Test

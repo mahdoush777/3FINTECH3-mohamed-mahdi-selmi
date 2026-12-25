@@ -67,6 +67,24 @@ class ProjetDetailleServiceImplTest {
                 .containsExactly("Docker");
     }
 
+    @Test
+    void addProjetDetailleEnregistreLeProjetChoisi() {
+        Projet projet = new Projet();
+        projet.setSujet("Jenkins");
+        entityManager.persist(projet);
+        viderLeCache();
+
+        // Comme le formulaire : le projet est designe seulement par son id
+        Projet choisi = new Projet();
+        choisi.setId(projet.getId());
+        ProjetDetaille detail = detail("Docker");
+        detail.setProjet(choisi);
+        Long id = projetDetailleService.addProjetDetaille(detail).getId();
+        viderLeCache();
+
+        assertThat(projetDetailleService.getProjetDetailleById(id).getProjet().getSujet()).isEqualTo("Jenkins");
+    }
+
     private static ProjetDetaille detail(String technologie) {
         ProjetDetaille detail = new ProjetDetaille();
         detail.setDescription("Description");

@@ -77,6 +77,34 @@ class EquipeServiceImplTest {
                 .containsExactlyInAnyOrder("Jenkins", "Grafana");
     }
 
+    @Test
+    void updateEquipeGardeLesProjetsAffectes() {
+        Projet projet = projet("Jenkins");
+        Equipe enBase = equipeService.addEquipe(equipe("DevOps", "CI"));
+        equipeService.assignEquipeToProjet(enBase.getId(), projet.getId());
+        viderLeCache();
+
+        // Le formulaire envoie l'equipe sans ses projets
+        Equipe formulaire = equipe("DevOps 2", "CI/CD");
+        formulaire.setId(enBase.getId());
+        equipeService.updateEquipe(formulaire);
+        viderLeCache();
+
+        Equipe relue = equipeService.getEquipeById(enBase.getId());
+        assertThat(relue.getNom()).isEqualTo("DevOps 2");
+        assertThat(relue.getProjets()).extracting(Projet::getSujet).containsExactly("Jenkins");
+    }
+
+    @Test
+    void updateSansIdNeRecuperePasLesProjetsDesAutres() {
+        projet("Sans equipe");
+
+        Equipe creee = equipeService.updateEquipe(equipe("Nouvelle", "CI"));
+        viderLeCache();
+
+        assertThat(equipeService.getEquipeById(creee.getId()).getProjets()).isEmpty();
+    }
+
     private static Equipe equipe(String nom, String specialite) {
         Equipe equipe = new Equipe();
         equipe.setNom(nom);

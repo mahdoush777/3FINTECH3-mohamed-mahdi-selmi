@@ -27,6 +27,10 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe updateEquipe(Equipe equipe) {
+        // Le formulaire n'envoie pas les projets : on les relit, sinon la modification les effacerait
+        if (equipe.getId() != null) {
+            equipe.setProjets(projetRepository.findByEquipesId(equipe.getId()));
+        }
         return equipeRepository.save(equipe);
     }
 
