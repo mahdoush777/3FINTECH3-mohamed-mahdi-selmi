@@ -1,0 +1,40 @@
+# Application : Spring Boot + MySQL
+# Avant le premier lancement : cp .env.example .env, puis choisir les mots de passe dans .env
+name: gestion-projets
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?a definir dans .env}
+      MYSQL_DATABASE: gestion_projets
+      MYSQL_USER: gestion
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?a definir dans .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Passe par le reseau (127.0.0.1) : echoue tant que MySQL n'a pas fini son initialisation
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -ugestion -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' gestion_projets"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: ${BACKEND_IMAGE:-gestionprojets-backend}:${BACKEND_TAG:-latest}
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/gestion_projets
+      SPRING_DATASOURCE_USERNAME: gestion
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      SPRING_JPA_SHOW_SQL: "false"
+    ports:
+      # Jenkins occupe deja le port 8080 de la VM
+      - "8082:8080"
+
+volumes:
+  mysql-data:
