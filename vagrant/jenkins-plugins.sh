@@ -23,5 +23,9 @@ sudo -u jenkins /usr/lib/jvm/java-21-openjdk-amd64/bin/java -jar "${OUTIL}" \
     timestamper ws-cleanup email-ext \
     prometheus
 
+# Configuration automatique : SonarQube, mots de passe MySQL, pipeline
+install -d -o jenkins -g jenkins /var/lib/jenkins/init.groovy.d
+install -o jenkins -g jenkins -m 0644 /home/vagrant/projet/vagrant/jenkins-init.groovy /var/lib/jenkins/init.groovy.d/projet.groovy
+
 systemctl restart jenkins
 echo "Plugins installes : $(ls /var/lib/jenkins/plugins/*.jpi | wc -l)"
