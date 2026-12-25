@@ -70,14 +70,17 @@ Le backend se connecte à une base de données **MySQL**.
 Les paramètres de connexion se trouvent dans `backend/src/main/resources/application.properties` :
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/test_db?createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=root
+spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/test_db?createDatabaseIfNotExist=true}
+spring.datasource.username=${SPRING_DATASOURCE_USERNAME:root}
+spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:}
 spring.jpa.hibernate.ddl-auto=update
 ```
 
 > La base de données `test_db` est créée automatiquement au premier démarrage.  
-> Modifier `username` et `password` selon votre configuration MySQL locale.
+> Le mot de passe n'est jamais écrit dans le code : le donner avec la variable d'environnement
+> `SPRING_DATASOURCE_PASSWORD` avant de lancer le backend.
+
+Les tests (`mvn test`) utilisent une base H2 en mémoire : ils fonctionnent sans MySQL.
 
 ---
 
