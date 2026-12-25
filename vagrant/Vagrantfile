@@ -10,6 +10,8 @@ VM_CPUS   = ENV.fetch("VM_CPUS", "3")
 
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
+  # Laisser a Kubernetes et a SonarQube le temps de s'arreter proprement
+  config.vm.graceful_halt_timeout = 180
   config.vm.hostname = "devops"
   config.vm.network "private_network", ip: VM_IP
 
