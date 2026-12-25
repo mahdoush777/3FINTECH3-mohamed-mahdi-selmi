@@ -1,0 +1,84 @@
+# MySQL : la base de donnees, joignable seulement depuis l'interieur du cluster
+
+# Demande un espace disque : les donnees restent meme si le pod est supprime
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+# Donne le nom "mysql" a la base. ClusterIP : aucune ouverture vers l'exterieur
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql
+  ports:
+    - port: 3306
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+spec:
+  replicas: 1
+  # Arrete l'ancien pod avant de lancer le nouveau : deux MySQL ne partagent pas les memes fichiers
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mysql
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          # Coupe les statistiques internes de MySQL pour economiser la memoire de la VM
+          args: ["--performance-schema=OFF"]
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              value: gestion_projets
+            - name: MYSQL_USER
+              value: gestion
+            # Les mots de passe viennent du Secret cree par deployer.sh, jamais de Git
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: root-password
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: password
+          volumeMounts:
+            - name: donnees
+              mountPath: /var/lib/mysql
+          # Ready seulement quand MySQL repond a une vraie requete
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -ugestion -e 'SELECT 1' gestion_projets
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 768Mi }
+      volumes:
+        - name: donnees
+          persistentVolumeClaim:
+            claimName: mysql-data

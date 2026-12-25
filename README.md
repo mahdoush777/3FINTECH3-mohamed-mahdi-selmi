@@ -131,6 +131,24 @@ docker compose up -d --build
 | `http://localhost:4200/api/entreprise/all` | L'API, à travers Nginx |
 | `http://localhost:8082/entreprise/all` | L'API, directement |
 
+### 4. Ou sur Kubernetes
+
+Dans la machine virtuelle, une fois Minikube installé (`vagrant/kubernetes.sh`) :
+
+```bash
+bash ~/projet/k8s/deployer.sh
+kubectl get pods,services,endpointslices
+```
+
+| Fichier | Contenu |
+|---|---|
+| `k8s/mysql.yaml` | MySQL : volume pour les données, Service interne |
+| `k8s/backend.yaml` | Spring Boot : attend MySQL, Service ouvert sur le port 30082 |
+| `k8s/frontend.yaml` | Angular et Nginx : Service ouvert sur le port 30080 |
+| `k8s/deployer.sh` | Crée les mots de passe au hasard, puis lance les trois composants |
+
+L'application répond sur `http://192.168.33.10:30080` et l'API sur `http://192.168.33.10:30080/api/entreprise/all`.
+
 ---
 
 ## 🔌 Endpoints REST disponibles
@@ -240,6 +258,7 @@ pipeline {
 | Build frontend | npm / Angular CLI |
 | CI/CD | Jenkins |
 | Conteneurisation | Docker, Nginx pour Angular |
+| Orchestration | Kubernetes (Minikube) |
 
 ---
 

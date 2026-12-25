@@ -1,0 +1,43 @@
+# Angular, servi par Nginx : la seule adresse dont le navigateur a besoin
+
+# NodePort 30080 : http://192.168.33.10:30080
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: mahdoush777/mohamedmahdiselmi-3fintech3-gestionprojets-frontend:1.0.6
+          ports:
+            - containerPort: 80
+          # Ready seulement quand Nginx donne la page d'accueil
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 16Mi }
+            limits: { memory: 64Mi }
