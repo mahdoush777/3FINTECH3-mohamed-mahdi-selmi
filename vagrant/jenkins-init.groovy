@@ -19,7 +19,7 @@ import org.jenkinsci.plugins.workflow.job.WorkflowJob
 def jenkins = Jenkins.get()
 def log = { println "[projet-devops] ${it}" }
 
-// 1. Adresse publique de Jenkins (liens et webhook SonarQube)
+// 1. Adresse publique de Jenkins (liens dans les rapports)
 def adresse = JenkinsLocationConfiguration.get()
 if (adresse.url != 'http://192.168.33.10:8080/') {
     adresse.url = 'http://192.168.33.10:8080/'

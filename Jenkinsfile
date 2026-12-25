@@ -2,9 +2,9 @@
 //
 // Identifiants a creer dans Jenkins (Administrer Jenkins > Credentials) :
 //   dockerhub            : nom d'utilisateur Docker Hub + jeton d'acces
-//   mysql-root-password  : texte secret
-//   mysql-password       : texte secret
-// Serveur SonarQube a declarer dans Administrer Jenkins > System, sous le nom "sonarqube"
+//   sonarqube-token      : jeton d'analyse SonarQube (texte secret)
+// Les identifiants mysql-root-password et mysql-password sont crees par vagrant/jenkins-init.groovy.
+// Le serveur SonarQube "sonarqube" est declare par ce meme script.
 pipeline {
     agent any
 
@@ -57,20 +57,19 @@ pipeline {
             }
         }
 
-        stage('Analyser avec SonarQube') {
+        stage('SonarQube et Quality Gate') {
             steps {
                 dir('backend') {
                     withSonarQubeEnv('sonarqube') {
-                        sh '$MVN sonar:sonar -Dsonar.projectKey=gestion-projets-backend -Dsonar.projectName="Gestion de projets - backend"'
+                        // qualitygate.wait : attend le verdict de SonarQube et arrete le pipeline s'il est mauvais
+                        sh '''
+                            $MVN sonar:sonar \\
+                                -Dsonar.projectKey=gestion-projets-backend \\
+                                -Dsonar.projectName="Gestion de projets - backend" \\
+                                -Dsonar.qualitygate.wait=true \\
+                                -Dsonar.qualitygate.timeout=600
+                        '''
                     }
-                }
-            }
-        }
-
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 10, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
                 }
             }
         }
