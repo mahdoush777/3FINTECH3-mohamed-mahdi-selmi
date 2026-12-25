@@ -64,3 +64,56 @@ sudo -u vagrant -H minikube start \
 etape "Etat du cluster"
 sudo -u vagrant -H kubectl wait --for=condition=Ready node/minikube --timeout=180s
 sudo -u vagrant -H kubectl get nodes
+
+etape "Demarrage automatique du cluster avec la VM"
+cat > /etc/systemd/system/minikube.service <<'UNITE'
+[Unit]
+Description=Cluster Kubernetes (Minikube)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=vagrant
+ExecStart=/usr/local/bin/minikube start
+ExecStop=/usr/local/bin/minikube stop
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
+UNITE
+systemctl daemon-reload
+systemctl enable --now minikube.service
+
+etape "Acces de Jenkins au cluster"
+sudo -u vagrant -H kubectl apply -f /home/vagrant/projet/vagrant/jenkins-acces.yaml
+lire_jeton() { sudo -u vagrant -H kubectl get secret jenkins-jeton -o "jsonpath={.data.$1}"; }
+for _ in $(seq 1 20); do
+  [ -n "$(lire_jeton token)" ] && break
+  sleep 1
+done
+install -d -o jenkins -g jenkins -m 0700 /var/lib/jenkins/.kube
+(
+  umask 077
+  cat > /var/lib/jenkins/.kube/config <<ACCES
+apiVersion: v1
+kind: Config
+clusters:
+  - name: minikube
+    cluster:
+      server: https://$(sudo -u vagrant -H minikube ip):8443
+      certificate-authority-data: $(lire_jeton 'ca\.crt')
+users:
+  - name: jenkins
+    user:
+      token: $(lire_jeton token | base64 -d)
+contexts:
+  - name: minikube
+    context: {cluster: minikube, user: jenkins, namespace: default}
+current-context: minikube
+ACCES
+)
+chown jenkins:jenkins /var/lib/jenkins/.kube/config
+sudo -u jenkins -H kubectl get pods

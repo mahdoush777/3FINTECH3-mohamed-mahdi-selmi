@@ -35,7 +35,7 @@ spec:
           command: ["sh", "-c", "until nc -z -w 2 mysql 3306; do echo 'MySQL pas encore pret'; sleep 2; done"]
       containers:
         - name: backend
-          image: mahdoush777/mohamedmahdiselmi-3fintech3-gestionprojets:1.0.6
+          image: mahdoush777/mohamedmahdiselmi-3fintech3-gestionprojets:latest
           ports:
             - containerPort: 8080
           env:
@@ -51,13 +51,29 @@ spec:
                   key: password
             - name: SPRING_JPA_SHOW_SQL
               value: "false"
-          # Ready seulement quand l'API repond, donc quand Spring arrive a lire la base
-          readinessProbe:
+          # Laisse a Spring jusqu'a 5 minutes pour demarrer, avant les deux autres controles
+          startupProbe:
             httpGet:
-              path: /entreprise/all
+              path: /actuator/health/liveness
               port: 8080
             periodSeconds: 5
             timeoutSeconds: 5
+            failureThreshold: 60
+          # Ready seulement si Spring est pret et si MySQL lui repond. Sinon le Service ne lui envoie plus rien
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            periodSeconds: 5
+            timeoutSeconds: 5
+          # Si Spring est bloque, Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
           resources:
             requests: { cpu: 100m, memory: 256Mi }
             limits: { memory: 768Mi }

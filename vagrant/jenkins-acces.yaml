@@ -1,0 +1,54 @@
+# Compte de Jenkins dans Kubernetes : il peut deployer l'application, et rien d'autre dans le cluster
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins
+---
+# Le jeton de ce compte. Kubernetes le remplit lui-meme : rien de secret dans ce fichier
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-jeton
+  annotations:
+    kubernetes.io/service-account.name: jenkins
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["services", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "patch", "update"]
+  # Pour montrer l'etat et le journal des pods dans le pipeline
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list"]
+  # deployer.sh cree les mots de passe MySQL la premiere fois
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["mysql-secret"]
+    verbs: ["get"]
+---
+# Donne le role "deployer" au compte "jenkins"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+subjects:
+  - kind: ServiceAccount
+    name: jenkins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deployer

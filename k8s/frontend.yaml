@@ -29,7 +29,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: mahdoush777/mohamedmahdiselmi-3fintech3-gestionprojets-frontend:1.0.6
+          image: mahdoush777/mohamedmahdiselmi-3fintech3-gestionprojets-frontend:latest
           ports:
             - containerPort: 80
           # Ready seulement quand Nginx donne la page d'accueil

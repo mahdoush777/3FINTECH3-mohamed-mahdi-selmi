@@ -1,10 +1,10 @@
-// Pipeline CI/CD : GitHub -> Maven -> SonarQube -> Angular -> Docker Hub -> deploiement
+// Pipeline CI/CD : GitHub -> Maven -> SonarQube -> Angular -> Docker Hub -> Kubernetes
 //
 // Identifiants a creer dans Jenkins (Administrer Jenkins > Credentials) :
 //   dockerhub            : nom d'utilisateur Docker Hub + jeton d'acces
 //   sonarqube-token      : jeton d'analyse SonarQube (texte secret)
-// Les identifiants mysql-root-password et mysql-password sont crees par vagrant/jenkins-init.groovy.
-// Le serveur SonarQube "sonarqube" est declare par ce meme script.
+// Le serveur SonarQube "sonarqube" est declare par vagrant/jenkins-init.groovy.
+// L'acces de Jenkins a Kubernetes, limite au deploiement, est cree par vagrant/kubernetes.sh.
 pipeline {
     agent any
 
@@ -116,19 +116,10 @@ pipeline {
             }
         }
 
-        stage('Déployer l\'application') {
+        stage('Déployer sur Kubernetes') {
             steps {
-                withCredentials([
-                    usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'HUB_USER', passwordVariable: 'HUB_TOKEN'),
-                    string(credentialsId: 'mysql-root-password', variable: 'MYSQL_ROOT_PASSWORD'),
-                    string(credentialsId: 'mysql-password', variable: 'MYSQL_PASSWORD')
-                ]) {
-                    sh '''
-                        export BACKEND_IMAGE="$HUB_USER/$IMAGE_NOM" BACKEND_TAG="$IMAGE_TAG"
-                        export FRONTEND_IMAGE="$HUB_USER/$IMAGE_WEB" FRONTEND_TAG="$IMAGE_TAG"
-                        docker compose up -d --no-build
-                    '''
-                }
+                // Attend que les nouveaux pods soient Ready ; sinon l'etape echoue et l'ancienne version reste en ligne
+                sh 'bash k8s/deployer.sh "$IMAGE_TAG"'
             }
         }
 
@@ -137,16 +128,16 @@ pipeline {
                 // Passe par toute la chaine : Nginx -> Spring -> MySQL
                 retry(20) {
                     sleep 5
-                    sh 'curl -fsS http://localhost:4200/api/entreprise/all'
+                    sh 'curl -fsS http://localhost:30080/api/entreprise/all'
                 }
-                sh 'curl -fsS http://localhost:4200/ | grep "<app-root>"'
+                sh 'curl -fsS http://localhost:30080/ | grep "<app-root>"'
             }
         }
     }
 
     post {
         success {
-            echo "Version ${env.IMAGE_TAG} en ligne : http://192.168.33.10:4200"
+            echo "Version ${env.IMAGE_TAG} en ligne : http://192.168.33.10:30080"
         }
         failure {
             echo 'Le pipeline a échoué : ouvrir l\'étape en rouge pour voir la cause.'
