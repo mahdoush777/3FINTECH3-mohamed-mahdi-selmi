@@ -10,3 +10,20 @@
   background: var(--bg);
   overflow-y: auto;
 }
+
+/* En bas a droite de l'ecran : visible meme si la page est longue */
+.alerte {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(480px, calc(100vw - 48px));
+  padding: 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+  box-shadow: var(--shadow);
+}
