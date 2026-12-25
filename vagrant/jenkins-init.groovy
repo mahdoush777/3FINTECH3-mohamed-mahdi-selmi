@@ -49,14 +49,18 @@ def coffre = SystemCredentialsProvider.instance
     }
 }
 
-// 4. Pipeline : cree des que l'adresse du depot GitHub est ecrite dans /etc/devops/depot-git
+// 4. Pipeline : cree, ou mis a jour si l'adresse change, depuis /etc/devops/depot-git
 def fichier = new File('/etc/devops/depot-git')
-if (fichier.exists() && jenkins.getItem('gestion-projets') == null) {
-    def git = new GitSCM(GitSCM.createRepoList(fichier.text.trim(), null),
-            [new BranchSpec('*/main')], null, null, [])
-    def tache = jenkins.createProject(WorkflowJob, 'gestion-projets')
-    tache.definition = new CpsScmFlowDefinition(git, 'Jenkinsfile')
-    tache.save()
-    log 'pipeline gestion-projets cree'
+if (fichier.exists()) {
+    def url = fichier.text.trim()
+    def tache = jenkins.getItem('gestion-projets') ?: jenkins.createProject(WorkflowJob, 'gestion-projets')
+    def actuelle = tache.definition instanceof CpsScmFlowDefinition ?
+            tache.definition.scm.userRemoteConfigs[0].url : null
+    if (actuelle != url) {
+        def git = new GitSCM(GitSCM.createRepoList(url, null), [new BranchSpec('*/main')], null, null, [])
+        tache.definition = new CpsScmFlowDefinition(git, 'Jenkinsfile')
+        tache.save()
+        log "pipeline gestion-projets relie a ${url}"
+    }
 }
 log 'configuration terminee'
