@@ -74,6 +74,29 @@ class EquipeControllerTest {
     }
 
     @Test
+    void lEntrepriseEstDesigneeSeulementParSonId() throws Exception {
+        given(service.addEquipe(any(Equipe.class))).willAnswer(appel -> appel.getArgument(0));
+
+        mvc.perform(post("/equipe/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"DevOps\",\"entreprise\":{\"id\":5,\"nom\":\"Pirate\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entreprise.id").value(5))
+                .andExpect(jsonPath("$.entreprise.nom").isEmpty());
+    }
+
+    @Test
+    void uneEntrepriseSansIdEstIgnoree() throws Exception {
+        given(service.addEquipe(any(Equipe.class))).willAnswer(appel -> appel.getArgument(0));
+
+        mvc.perform(post("/equipe/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"DevOps\",\"entreprise\":{}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entreprise").isEmpty());
+    }
+
+    @Test
     void deleteAppelleLeService() throws Exception {
         mvc.perform(delete("/equipe/delete/1")).andExpect(status().isOk());
 

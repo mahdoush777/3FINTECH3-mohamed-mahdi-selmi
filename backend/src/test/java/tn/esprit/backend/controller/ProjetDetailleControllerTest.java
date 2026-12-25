@@ -74,6 +74,20 @@ class ProjetDetailleControllerTest {
     }
 
     @Test
+    void tousLesChampsDuFormulaireSontTransmis() throws Exception {
+        given(service.addProjetDetaille(any(ProjetDetaille.class))).willAnswer(appel -> appel.getArgument(0));
+
+        mvc.perform(post("/projet-detaille/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\":\"Pipeline\",\"technologie\":\"Jenkins\","
+                                + "\"coutProvisoire\":1500.5,\"dateDebut\":\"2026-12-25\",\"projet\":{\"id\":7}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("Pipeline"))
+                .andExpect(jsonPath("$.coutProvisoire").value(1500.5))
+                .andExpect(jsonPath("$.dateDebut").value("2026-12-25"));
+    }
+
+    @Test
     void deleteAppelleLeService() throws Exception {
         mvc.perform(delete("/projet-detaille/delete/1")).andExpect(status().isOk());
 
