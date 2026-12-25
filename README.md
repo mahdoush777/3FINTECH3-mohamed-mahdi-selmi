@@ -194,53 +194,36 @@ L'application répond sur `http://192.168.33.10:30080` et l'API sur `http://192.
 
 ---
 
-## 🔧 Intégration Jenkins (CI/CD)
+## 🔧 Pipeline Jenkins (CI/CD)
 
-Ce projet est conçu pour être intégré dans un pipeline Jenkins. Un `Jenkinsfile` peut être ajouté à la racine du dépôt pour automatiser les étapes suivantes :
+Le fichier `Jenkinsfile` décrit le pipeline. Jenkins regarde GitHub toutes les 2 minutes et le lance dès qu'un commit arrive.
 
+| Étape | Commande | Rôle |
+|---|---|---|
+| 1. Récupérer le code | `checkout scm` | Prend la dernière version sur GitHub |
+| 2. Compiler | `mvn clean compile` | Repère les erreurs de code |
+| 3. Tester | `mvn test` | Lance les tests Spring et mesure la couverture |
+| 4. SonarQube et Quality Gate | `mvn sonar:sonar` | Bloque si la qualité est mauvaise |
+| 5. Créer le livrable | `mvn package` | Fabrique le `.jar` |
+| 6. Tester et construire Angular | `docker build --target construction` | Lance les tests Angular et construit le site |
+| 7. Construire et publier les images | `docker build`, `docker push` | Envoie les deux images sur Docker Hub |
+| 8. Déployer sur Kubernetes | `bash k8s/deployer.sh <version>` | Remplace les pods sans coupure |
+| 9. Vérifier l'application | `curl` | Teste Nginx, Spring et MySQL ensemble |
+
+---
+
+## 📈 Supervision
+
+```bash
+docker compose -f monitoring/docker-compose.yml up -d --build
 ```
-Checkout SCM → Build Backend (mvn) → Tests → Build Frontend (npm) → Archive Artifacts
-```
 
-Exemple de pipeline :
+| Adresse | Contenu |
+|---|---|
+| `http://192.168.33.10:3000` | Grafana : tableau de bord de l'application et du pipeline |
+| `http://192.168.33.10:9090` | Prometheus : mesures et alertes |
 
-```groovy
-pipeline {
-    agent any
-    stages {
-        stage('Checkout') {
-            steps { checkout scm }
-        }
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
-            }
-        }
-        stage('Test Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test'
-                }
-            }
-        }
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
-                }
-            }
-        }
-        stage('Archive') {
-            steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
-            }
-        }
-    }
-}
-```
+Spring publie ses mesures sur `/actuator/prometheus`, et son état sur `/actuator/health` (lu par Kubernetes).
 
 ---
 
@@ -259,6 +242,8 @@ pipeline {
 | CI/CD | Jenkins |
 | Conteneurisation | Docker, Nginx pour Angular |
 | Orchestration | Kubernetes (Minikube) |
+| Qualité du code | SonarQube |
+| Supervision | Prometheus, Grafana |
 
 ---
 

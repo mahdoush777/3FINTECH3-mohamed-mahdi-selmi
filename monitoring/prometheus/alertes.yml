@@ -1,0 +1,14 @@
+# Alertes visibles sur http://192.168.33.10:9090/alerts
+groups:
+  - name: application
+    rules:
+      - alert: SpringArrete
+        expr: up{job="spring"} == 0
+        for: 1m
+        annotations:
+          summary: "Spring ne repond plus depuis 1 minute"
+      - alert: ErreursServeur
+        expr: sum(rate(http_server_requests_seconds_count{job="spring", status=~"5.."}[5m])) > 0
+        for: 1m
+        annotations:
+          summary: "L'API renvoie des erreurs 500"

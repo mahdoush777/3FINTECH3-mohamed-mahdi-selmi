@@ -1,0 +1,24 @@
+# Prometheus va lire lui-meme les mesures de chaque cible, toutes les 15 secondes
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alertes.yml
+
+scrape_configs:
+  # Spring sur Kubernetes, par son port ouvert (NodePort)
+  - job_name: spring
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["192.168.33.10:30082"]
+
+  # Jenkins, avec le module "prometheus"
+  - job_name: jenkins
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: ["192.168.33.10:8080"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
