@@ -1,0 +1,27 @@
+# SonarQube : analyse de la qualite du code (http://192.168.33.10:9000)
+# Lancer :  docker compose -f docker-compose.sonar.yml up -d
+# Arreter : docker compose -f docker-compose.sonar.yml stop
+name: sonarqube
+
+services:
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    restart: unless-stopped
+    environment:
+      # Memoire reduite : la VM fait aussi tourner Jenkins, Spring et MySQL
+      SONAR_WEB_JAVAOPTS: "-Xms128m -Xmx512m -XX:+HeapDumpOnOutOfMemoryError"
+      SONAR_CE_JAVAOPTS: "-Xms128m -Xmx512m -XX:+HeapDumpOnOutOfMemoryError"
+    ulimits:
+      nofile: 131072
+      nproc: 8192
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+    ports:
+      - "9000:9000"
+
+volumes:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:
